@@ -679,10 +679,10 @@ def main():
     else:
         df = pd.DataFrame(candidates)
         # Su richiesta, si possono mostrare tutte le righe e usare tutta la pagina.
-        expand_table = st.toggle(
-            "Apri tabella completa (larghezza massima e tutte le righe)",
+        expand_table = st.checkbox(
+            "Espandi tabella - mostra tutte le partite",
             value=False,
-            help="Allarga la pagina e aumenta l'altezza della tabella per mostrarne tutte le righe.",
+            help="Spunta il quadratino per allargare la tabella e mostrare tutte le righe.",
         )
         if expand_table:
             st.markdown(
