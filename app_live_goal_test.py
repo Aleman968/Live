@@ -23,18 +23,36 @@ O15_MIN = 0.84
 O25_MIN = 0.60
 LIVE_MIN = 0.80
 
-# Paniere concordato: nessun selettore, queste competizioni sono sempre attive.
+# Paniere concordato: 26 competizioni, filtri statistici invariati.
 SELECTED_LEAGUES = {
-    'England Premier League',
-    'Spain La Liga',
-    'Italy Serie A',
-    'Germany Bundesliga',
-    'Germany 2. Bundesliga',
-    'France Ligue 1',
-    'Portugal Liga NOS',
-    'Netherlands Eredivisie',
-    'Netherlands Eerste Divisie',
-    'Belgium Pro League',
+    # Serie A e B (o equivalenti): Italia, Francia, Spagna, Germania, Inghilterra, Portogallo, Olanda
+    "Italy Serie A",
+    "Italy Serie B",
+    "France Ligue 1",
+    "France Ligue 2",
+    "Spain La Liga",
+    "Spain Segunda División",
+    "Germany Bundesliga",
+    "Germany 2. Bundesliga",
+    "England Premier League",
+    "England Championship",
+    "Portugal Liga NOS",
+    "Portugal LigaPro",
+    "Netherlands Eredivisie",
+    "Netherlands Eerste Divisie",
+    # Solo massima serie: Turchia, Belgio, Polonia, Svizzera, Rep. Ceca, Romania, Scozia, Austria, Croazia, Grecia, Danimarca, Serbia
+    "Turkey Süper Lig",
+    "Belgium Pro League",
+    "Poland Ekstraklasa",
+    "Switzerland Super League",
+    "Czech Republic First League",
+    "Romania Liga I",
+    "Scotland Premiership",
+    "Austria Bundesliga",
+    "Croatia Prva HNL",
+    "Greece Super League",
+    "Denmark Superliga",
+    "Serbia SuperLiga",
 }
 
 CANDIDATE_K = [300, 500, 750, 1000, 1500, 2000, 3000, 5000]
@@ -538,10 +556,10 @@ def league_name(m):
     return str(m.get("_league_name") or m.get("competition_name") or "Campionato non identificato")
 
 
-def pct_text(value):
-    if not np.isfinite(num(value)):
-        return "n/d"
-    return f"{float(value) * 100:.1f}%"
+def pct_number(value):
+    """Percentuale numerica: ordinamento corretto nella tabella Streamlit."""
+    n = num(value)
+    return float(n * 100) if np.isfinite(n) else np.nan
 
 
 def build_candidates(chosen_day):
@@ -589,17 +607,18 @@ def build_candidates(chosen_day):
             {
                 "Campionato": lg,
                 "Partita": f"{team_name(match, 'home')} - {team_name(match, 'away')}",
-                "O1.5 pre": pct_text(p_o15),
-                "O2.5 pre": pct_text(p_o25),
-                "Gol 2T se HT 0-0": pct_text(live_probs[(0, 0)]),
-                "Gol 2T se HT 1-0": pct_text(live_probs[(1, 0)]),
-                "Gol 2T se HT 0-1": pct_text(live_probs[(0, 1)]),
+                "O1.5 pre": pct_number(p_o15),
+                "O2.5 pre": pct_number(p_o25),
+                "Gol 2T se HT 0-0": pct_number(live_probs[(0, 0)]),
+                "Gol 2T se HT 1-0": pct_number(live_probs[(1, 0)]),
+                "Gol 2T se HT 0-1": pct_number(live_probs[(0, 1)]),
                 "HT con LIVE >=80%": ", ".join(qualifying) if qualifying else "Nessuno",
                 "_date_unix": int(num(match.get("date_unix"))) if np.isfinite(num(match.get("date_unix"))) else 0,
             }
         )
 
-    rows.sort(key=lambda x: (x["_date_unix"], x["Campionato"], x["Partita"]))
+    # Ordinamento decrescente reale (numerico), prima O2.5 e poi O1.5.
+    rows.sort(key=lambda x: (-x["O2.5 pre"], -x["O1.5 pre"], x["_date_unix"], x["Campionato"], x["Partita"]))
     for row in rows:
         row.pop("_date_unix", None)
     return rows, len(fixtures)
@@ -608,7 +627,7 @@ def build_candidates(chosen_day):
 def main():
     st.markdown('<div class="goal2t-title">Candidate Gol 2° Tempo</div>', unsafe_allow_html=True)
     st.markdown(
-        '<div class="goal2t-sub">10 leghe · O1.5 pre ≥ 84% · O2.5 pre ≥ 60% · Affini LIVE ≥ 80% · HT 0-0 / 1-0 / 0-1</div>',
+        '<div class="goal2t-sub">26 leghe · O1.5 pre ≥ 84% · O2.5 pre ≥ 60% · Affini LIVE ≥ 80% · HT 0-0 / 1-0 / 0-1</div>',
         unsafe_allow_html=True,
     )
 
@@ -659,18 +678,35 @@ def main():
         st.info("Nessuna partita della giornata rispetta contemporaneamente O1.5 ≥84% e O2.5 ≥60%.")
     else:
         df = pd.DataFrame(candidates)
+        # Su richiesta, si possono mostrare tutte le righe e usare tutta la pagina.
+        expand_table = st.toggle(
+            "Apri tabella completa (larghezza massima e tutte le righe)",
+            value=False,
+            help="Allarga la pagina e aumenta l'altezza della tabella per mostrarne tutte le righe.",
+        )
+        if expand_table:
+            st.markdown(
+                "<style>.block-container {max-width: 98vw !important; padding-left: 1rem !important; padding-right: 1rem !important;}</style>",
+                unsafe_allow_html=True,
+            )
+        st.caption(
+            "Ordine iniziale: Over 2.5 pre-match dal più alto al più basso. "
+            "Clicca un'intestazione per riordinare; usa l'icona di espansione "
+            "in alto a destra della tabella per la vista a schermo intero."
+        )
         st.dataframe(
             df,
             hide_index=True,
             use_container_width=True,
+            height=max(460, 40 * len(df) + 70) if expand_table else 520,
             column_config={
                 "Campionato": st.column_config.TextColumn(width="medium"),
                 "Partita": st.column_config.TextColumn(width="large"),
-                "O1.5 pre": st.column_config.TextColumn(width="small"),
-                "O2.5 pre": st.column_config.TextColumn(width="small"),
-                "Gol 2T se HT 0-0": st.column_config.TextColumn(width="medium"),
-                "Gol 2T se HT 1-0": st.column_config.TextColumn(width="medium"),
-                "Gol 2T se HT 0-1": st.column_config.TextColumn(width="medium"),
+                "O1.5 pre": st.column_config.NumberColumn(width="small", format="%.1f%%"),
+                "O2.5 pre": st.column_config.NumberColumn(width="small", format="%.1f%%"),
+                "Gol 2T se HT 0-0": st.column_config.NumberColumn(width="medium", format="%.1f%%"),
+                "Gol 2T se HT 1-0": st.column_config.NumberColumn(width="medium", format="%.1f%%"),
+                "Gol 2T se HT 0-1": st.column_config.NumberColumn(width="medium", format="%.1f%%"),
                 "HT con LIVE >=80%": st.column_config.TextColumn(width="medium"),
             },
         )
