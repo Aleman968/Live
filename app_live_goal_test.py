@@ -53,6 +53,14 @@ SELECTED_LEAGUES = {
     "Greece Super League",
     "Denmark Superliga",
     "Serbia SuperLiga",
+    # Ulteriori campionati nazionali richiesti.
+    "Austria 2. Liga",
+    "Slovenia PrvaLiga",
+    "Hungary NB I",
+    # Competizioni UEFA.
+    "Europe UEFA Champions League",
+    "Europe UEFA Europa League",
+    "Europe UEFA Europa Conference League",
 }
 
 CANDIDATE_K = [300, 500, 750, 1000, 1500, 2000, 3000, 5000]
@@ -627,7 +635,7 @@ def build_candidates(chosen_day):
 def main():
     st.markdown('<div class="goal2t-title">Candidate Gol 2° Tempo</div>', unsafe_allow_html=True)
     st.markdown(
-        '<div class="goal2t-sub">26 leghe · O1.5 pre ≥ 84% · O2.5 pre ≥ 60% · Affini LIVE ≥ 80% · HT 0-0 / 1-0 / 0-1</div>',
+        '<div class="goal2t-sub">32 competizioni · O1.5 pre ≥ 84% · O2.5 pre ≥ 60% · Affini LIVE ≥ 80% · HT 0-0 / 1-0 / 0-1</div>',
         unsafe_allow_html=True,
     )
 
