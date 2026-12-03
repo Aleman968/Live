@@ -19,7 +19,7 @@ st.set_page_config(page_title="Candidate Gol 2T", page_icon="⚽", layout="wide"
 ITALY_TZ = ZoneInfo("Europe/Rome")
 API_BASE = "https://api.football-data-api.com"
 
-O15_MIN = 0.84
+O15_MIN = 0.83
 O25_MIN = 0.60
 LIVE_MIN = 0.80
 
@@ -635,7 +635,7 @@ def build_candidates(chosen_day):
 def main():
     st.markdown('<div class="goal2t-title">Candidate Gol 2° Tempo</div>', unsafe_allow_html=True)
     st.markdown(
-        '<div class="goal2t-sub">32 competizioni · O1.5 pre ≥ 84% · O2.5 pre ≥ 60% · Affini LIVE ≥ 80% · HT 0-0 / 1-0 / 0-1</div>',
+        '<div class="goal2t-sub">32 competizioni · O1.5 pre ≥ 83% · O2.5 pre ≥ 60% · Affini LIVE ≥ 80% · HT 0-0 / 1-0 / 0-1</div>',
         unsafe_allow_html=True,
     )
 
@@ -683,7 +683,7 @@ def main():
     )
 
     if not candidates:
-        st.info("Nessuna partita della giornata rispetta contemporaneamente O1.5 ≥84% e O2.5 ≥60%.")
+        st.info("Nessuna partita della giornata rispetta contemporaneamente O1.5 ≥83% e O2.5 ≥60%.")
     else:
         df = pd.DataFrame(candidates)
         # Su richiesta, si possono mostrare tutte le righe e usare tutta la pagina.
